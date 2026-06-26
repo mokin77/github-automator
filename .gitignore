@@ -1,0 +1,31 @@
+# Python
+.venv/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Docker
+.docker/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Local Docker Compose overrides
+docker-compose.override.yml
+
+# Project specific
+backend/.pytest_cache/
