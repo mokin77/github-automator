@@ -6,13 +6,24 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.auth.dependencies import get_current_user, get_github_token, require_roles
 from app.config import settings
-from app.repos.github import get_org_repo, list_org_repos, patch_repo, replace_topics
+from app.repos.github import (
+	add_collaborator,
+	check_user_exists,
+	get_collaborator_permission,
+	get_org_repo,
+	list_org_repos,
+	patch_repo,
+	replace_topics,
+)
 from app.repos.schemas import (
 	BulkExecuteRequest,
 	BulkExecuteResponse,
 	BulkPreviewItem,
 	BulkPreviewRequest,
 	BulkPreviewResponse,
+	CollaboratorAssignRequest,
+	CollaboratorAssignResponse,
+	CollaboratorResult,
 	RepoListResponse,
 	RepoSummary,
 )
@@ -341,4 +352,102 @@ def bulk_execute(
 		executed_count=executed_count,
 		skipped_count=preview.skipped_count,
 		items=preview.items,
+	)
+
+
+@router.post("/{repo_name}/collaborators", response_model=CollaboratorAssignResponse)
+def assign_collaborators(
+	repo_name: str,
+	payload: CollaboratorAssignRequest,
+	github_token: str | None = Depends(get_github_token),
+	_: User = Depends(require_roles(UserRole.ADMIN, UserRole.TEACHER)),
+) -> CollaboratorAssignResponse:
+	"""Assign collaborators to a repository.
+	
+	This is the second step in the two-step workflow:
+	1. Create repos (via POST /api/jobs/repos)
+	2. Assign collaborators (via this endpoint)
+	
+	This allows inviting users to existing repos at any time.
+	"""
+	if not github_token or not settings.github_org:
+		raise HTTPException(
+			status_code=status.HTTP_400_BAD_REQUEST,
+			Detail="GitHub token and organisation required for collaborator assignment.",
+		)
+
+	assigned: list[CollaboratorResult] = []
+	failed: list[CollaboratorResult] = []
+
+	for collaborator in payload.collaborators:
+		# Validate username exists on GitHub first
+		if not check_user_exists(collaborator.username, github_token):
+			failed.append(
+				CollaboratorResult(
+					username=collaborator.username,
+					permission=collaborator.permission,
+					status="failed",
+					error_message=f"GitHub user '{collaborator.username}' does not exist.",
+				)
+			)
+			continue
+
+		# Check if user is already a collaborator and has the correct permission
+		current_permission = get_collaborator_permission(
+			settings.github_org, repo_name, collaborator.username, github_token
+		)
+
+		if current_permission == collaborator.permission:
+			# Already has correct permission, skip
+			assigned.append(
+				CollaboratorResult(
+					username=collaborator.username,
+					permission=collaborator.permission,
+					status="skipped",
+					error_message="Already has correct permission.",
+				)
+			)
+			continue
+
+		# Add/update collaborator
+		try:
+			success = add_collaborator(
+				settings.github_org,
+				repo_name,
+				collaborator.username,
+				github_token,
+				collaborator.permission,
+			)
+			if success:
+				assigned.append(
+					CollaboratorResult(
+						username=collaborator.username,
+						permission=collaborator.permission,
+						status="success",
+					)
+				)
+			else:
+				failed.append(
+					CollaboratorResult(
+						username=collaborator.username,
+						permission=collaborator.permission,
+						status="failed",
+						error_message="GitHub API returned unexpected status.",
+					)
+				)
+		
+		except Exception as exc:
+			failed.append(
+				CollaboratorResult(
+					username=collaborator.username,
+					permission=collaborator.permission,
+					status="failed",
+					error_message=str(exc),
+				)
+			)
+
+	return CollaboratorAssignResponse(
+		repo_name=repo_name,
+		assigned=assigned,
+		failed=failed,
 	)

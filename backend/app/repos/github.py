@@ -130,3 +130,151 @@ def replace_topics(org: str, repo_name: str, token: str, topics: list[str]) -> N
 			json={"names": topics},
 		)
 		response.raise_for_status()
+
+
+def create_repo(
+	org: str,
+	repo_name: str,
+	token: str,
+	*,
+	private: bool = True,
+	template_repo: str | None = None,
+	description: str | None = None,
+) -> dict[str, object]:
+	"""Create a new repository in the organisation.
+	
+	Args:
+		org: Organisation name
+		repo_name: Name for the new repository
+		token: GitHub OAuth token
+		private: Whether the repo should be private (default: True)
+		template_repo: Name of template repository to use (e.g., "my-org/my-template")
+		description: Repository description
+	
+	Returns:
+		Full repository payload from GitHub API
+	
+	API: POST /orgs/{org}/repos
+	Requires scope: repo
+	"""
+	body: dict[str, object] = {
+		"name": repo_name,
+		"private": private,
+	}
+	if template_repo:
+		body["template"] = True
+		# template_repo format: "owner/repo-name" or just "repo-name" for same org
+		if "/" not in template_repo:
+			body["template_repository"] = f"{org}/{template_repo}"
+		else:
+			body["template_repository"] = template_repo
+	if description:
+		body["description"] = description
+
+	with httpx.Client(timeout=30.0) as client:
+		response = client.post(
+			f"https://api.github.com/orgs/{org}/repos",
+			headers=_headers(token),
+			json=body,
+		)
+		response.raise_for_status()
+		payload = response.json()
+		if not isinstance(payload, dict):
+			raise RuntimeError("Unexpected GitHub create repo response payload.")
+		return payload
+
+
+def check_user_exists(username: str, token: str | None = None) -> bool:
+	"""Check if a GitHub user exists.
+	
+	Args:
+		username: GitHub username to check
+		token: Optional GitHub OAuth token (not required for public user lookup)
+	
+	Returns:
+		True if user exists, False otherwise
+	
+	API: GET /users/{username}
+	Requires scope: none (public endpoint)
+	"""
+	headers = _headers(token) if token else {"Accept": "application/vnd.github+json"}
+
+	with httpx.Client(timeout=30.0) as client:
+		response = client.get(
+			f"https://api.github.com/users/{username}",
+			headers=headers,
+		)
+		# 200 = exists, 404 = not found
+		return response.status_code == 200
+
+
+def add_collaborator(
+	org: str,
+	repo_name: str,
+	username: str,
+	token: str,
+	permission: str = "write",
+) -> bool:
+	"""Add or update a collaborator on a repository.
+	
+	If the user is not already a collaborator, they will be invited.
+	If they are already a collaborator, their permission will be updated.
+	
+	Args:
+		org: Organisation name
+		repo_name: Repository name
+		username: GitHub username to add as collaborator
+		token: GitHub OAuth token
+		permission: Permission level - "read", "write", "maintain", "admin", or "triage"
+	
+	Returns:
+		True if successful (201 created or 204 updated), False otherwise
+	
+	API: PUT /repos/{org}/{repo}/collaborators/{username}
+	Requires scope: repo (for org repos)
+	"""
+	valid_permissions = {"read", "write", "maintain", "admin", "triage"}
+	if permission not in valid_permissions:
+		raise ValueError(f"Invalid permission '{permission}'. Must be one of: {valid_permissions}")
+
+	with httpx.Client(timeout=30.0) as client:
+		response = client.put(
+			f"https://api.github.com/repos/{org}/{repo_name}/collaborators/{username}",
+			headers=_headers(token),
+			json={"permission": permission},
+		)
+		# 201 = created/invited, 204 = already collaborator (permission updated)
+		return response.status_code in (201, 204)
+
+
+def get_collaborator_permission(
+	org: str,
+	repo_name: str,
+	username: str,
+	token: str,
+) -> str | None:
+	"""Get the current permission level of a collaborator on a repository.
+	
+	Args:
+		org: Organisation name
+		repo_name: Repository name
+		username: GitHub username
+		token: GitHub OAuth token
+	
+	Returns:
+		Permission level ("read", "write", "maintain", "admin", "triage") or None if not a collaborator
+	
+	API: GET /repos/{org}/{repo}/collaborators/{username}/permission
+	Requires scope: repo (for org repos)
+	"""
+	with httpx.Client(timeout=30.0) as client:
+		response = client.get(
+			f"https://api.github.com/repos/{org}/{repo_name}/collaborators/{username}/permission",
+			headers=_headers(token),
+		)
+		if response.status_code == 200:
+			payload = response.json()
+			if isinstance(payload, dict):
+				return payload.get("permission")
+		# 404 = not a collaborator
+		return None
