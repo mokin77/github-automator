@@ -6,6 +6,9 @@ from typing import Iterator
 import pytest
 from fastapi.testclient import TestClient
 
+# Import pytest-mock if available
+pytest_plugins = ["pytest_mock"]
+
 os.environ.setdefault("GHAUTO_APP_ENV", "dev")
 os.environ.setdefault("GHAUTO_DATABASE_URL", "sqlite:///./test_github_automator.db")
 
