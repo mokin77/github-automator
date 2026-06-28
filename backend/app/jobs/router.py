@@ -1,24 +1,20 @@
 """Job endpoints for async repo creation and collaborator assignment."""
 
-from datetime import timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlmodel import Session, select
 
-from app.auth.dependencies import get_current_user, require_roles
-from app.config import settings
+from app.auth.dependencies import get_current_user, get_github_token, require_roles
 from app.database import get_session
-from app.jobs.models import CollaboratorAssignment, JobStatus, RepoConfigDB, RepoCreationJob
+from app.jobs.models import JobStatus, RepoCreationJob
 from app.jobs.schemas import (
 	JobCreateRequest,
 	JobCreateResponse,
 	JobDetailResponse,
-	JobListParams,
 	JobListResponse,
 	JobRetryResponse,
 	JobSummary,
 )
-from app.repos.github import add_collaborator, check_user_exists, create_repo
 from app.users.models import User, UserRole
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
@@ -29,6 +25,7 @@ def create_job(
 	payload: JobCreateRequest,
 	session: Session = Depends(get_session),
 	user: User = Depends(get_current_user),
+	github_token:str = Depends(get_github_token),
 ) -> JobCreateResponse:
 	"""Create an async job for repo creation and collaborator assignment.
 	
@@ -40,7 +37,7 @@ def create_job(
 	if not user.id:
 		raise HTTPException(
 			status_code=status.HTTP_400_BAD_REQUEST,
-			Detail="Authenticated user required.",
+			detail="Authenticated user required.",
 		)
 
 	# Create job record
@@ -48,18 +45,19 @@ def create_job(
 		user_id=user.id,
 		status=JobStatus.PENDING,
 		repos=[
-			RepoConfigDB(
-				repo_name=repo.repo_name,
-				template=repo.template,
-				private=repo.private,
-				collaborators=[
+			{
+				"repo_name": repo.repo_name,
+				"template": repo.template,
+				"private": repo.private,
+				"collaborators": [
 					{"username": c.username, "permission": c.permission}
 					for c in repo.collaborators
 				],
-			)
+			}
 			for repo in payload.repos
 		],
 		webhook_url=payload.webhook_url,
+		github_token=github_token,
 	)
 
 	session.add(job)
@@ -72,7 +70,7 @@ def create_job(
 		message="Job queued for processing",
 	)
 
-
+1
 @router.get("/{job_id}", response_model=JobDetailResponse)
 def get_job(
 	job_id: int,
@@ -84,7 +82,7 @@ def get_job(
 	if job is None:
 		raise HTTPException(
 			status_code=status.HTTP_404_NOT_FOUND,
-			Detail=f"Job {job_id} not found.",
+			detail=f"Job {job_id} not found.",
 		)
 
 	# Convert stored data to response format
@@ -93,27 +91,10 @@ def get_job(
 		user_id=job.user_id,
 		status=job.status.value,
 		webhook_url=job.webhook_url,
-		repos=[
-			{
-				"repo_name": r.repo_name,
-				"template": r.template,
-				"private": r.private,
-				"collaborators": r.collaborators,
-			}
-			for r in job.repos
-		],
+		repos=job.repos,
 		created_repos=job.created_repos,
 		failed_repos=job.failed_repos,
-		collaborator_assignments=[
-			{
-				"repo_name": ca.repo_name,
-				"username": ca.username,
-				"permission": ca.permission,
-				"status": ca.status,
-				"error_message": ca.error_message,
-			}
-			for ca in job.collaborator_assignments
-		],
+		collaborator_assignments=job.collaborator_assignments,
 		created_at=job.created_at,
 		started_at=job.started_at,
 		completed_at=job.completed_at,
@@ -163,7 +144,7 @@ def list_jobs(
 		total_query = total_query.where(RepoCreationJob.status == JobStatus(status))
 	if user_id:
 		total_query = total_query.where(RepoCreationJob.user_id == user_id)
-	total = session.exec(total_query).count()
+	total = len(session.exec(total_query).all())
 
 	return JobListResponse(total=total, items=items)
 

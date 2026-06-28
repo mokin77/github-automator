@@ -4,6 +4,7 @@ from datetime import datetime
 
 import httpx
 
+from app.github_app.auth import get_installation_token
 from app.repos.schemas import RepoSummary
 
 
@@ -46,21 +47,26 @@ def _repo_from_github_payload(payload: dict[str, object]) -> RepoSummary:
 	)
 
 
-def _headers(token: str) -> dict[str, str]:
-	return {
-		"Authorization": f"Bearer {token}",
+def _headers(token: str | None = None) -> dict[str, str]:
+	headers = {
 		"Accept": "application/vnd.github+json",
 		"X-GitHub-Api-Version": "2022-11-28",
 	}
+	if token:
+		headers["Authorization"] = f"Bearer {token}"
+	return headers
 
 
-def list_org_repos(org: str, token: str) -> list[RepoSummary]:
+async def list_org_repos(org: str, token: str | None = None) -> list[RepoSummary]:
 	"""Fetch all repositories for a GitHub organisation."""
+	if token is None:
+		token = await get_installation_token()
+
 	repos: list[RepoSummary] = []
 	page = 1
-	with httpx.Client(timeout=30.0) as client:
+	async with httpx.AsyncClient(timeout=30.0) as client:
 		while True:
-			response = client.get(
+			response = await client.get(
 				f"https://api.github.com/orgs/{org}/repos",
 				headers=_headers(token),
 				params={"type": "all", "per_page": 100, "page": page},
@@ -81,10 +87,13 @@ def list_org_repos(org: str, token: str) -> list[RepoSummary]:
 	return repos
 
 
-def get_org_repo(org: str, repo_name: str, token: str) -> RepoSummary:
+async def get_org_repo(org: str, repo_name: str, token: str | None = None) -> RepoSummary:
 	"""Fetch a single repository in the configured organisation."""
-	with httpx.Client(timeout=30.0) as client:
-		response = client.get(
+	if token is None:
+		token = await get_installation_token()
+
+	async with httpx.AsyncClient(timeout=30.0) as client:
+		response = await client.get(
 			f"https://api.github.com/repos/{org}/{repo_name}",
 			headers=_headers(token),
 		)
@@ -95,15 +104,18 @@ def get_org_repo(org: str, repo_name: str, token: str) -> RepoSummary:
 		return _repo_from_github_payload(payload)
 
 
-def patch_repo(
+async def patch_repo(
 	org: str,
 	repo_name: str,
-	token: str,
+	token: str | None = None,
 	*,
 	private: bool | None = None,
 	archived: bool | None = None,
 ) -> None:
 	"""Update repository properties through PATCH /repos/{org}/{repo}."""
+	if token is None:
+		token = await get_installation_token()
+
 	body: dict[str, object] = {}
 	if private is not None:
 		body["private"] = private
@@ -112,8 +124,8 @@ def patch_repo(
 	if not body:
 		return
 
-	with httpx.Client(timeout=30.0) as client:
-		response = client.patch(
+	async with httpx.AsyncClient(timeout=30.0) as client:
+		response = await client.patch(
 			f"https://api.github.com/repos/{org}/{repo_name}",
 			headers=_headers(token),
 			json=body,
@@ -121,10 +133,13 @@ def patch_repo(
 		response.raise_for_status()
 
 
-def replace_topics(org: str, repo_name: str, token: str, topics: list[str]) -> None:
+async def replace_topics(org: str, repo_name: str, topics: list[str], token: str | None = None) -> None:
 	"""Replace repository topics through PUT /repos/{org}/{repo}/topics."""
-	with httpx.Client(timeout=30.0) as client:
-		response = client.put(
+	if token is None:
+		token = await get_installation_token()
+
+	async with httpx.AsyncClient(timeout=30.0) as client:
+		response = await client.put(
 			f"https://api.github.com/repos/{org}/{repo_name}/topics",
 			headers=_headers(token),
 			json={"names": topics},
@@ -132,31 +147,34 @@ def replace_topics(org: str, repo_name: str, token: str, topics: list[str]) -> N
 		response.raise_for_status()
 
 
-def create_repo(
+async def create_repo(
 	org: str,
 	repo_name: str,
-	token: str,
+	token: str | None = None,
 	*,
 	private: bool = True,
 	template_repo: str | None = None,
 	description: str | None = None,
 ) -> dict[str, object]:
 	"""Create a new repository in the organisation.
-	
+
 	Args:
 		org: Organisation name
 		repo_name: Name for the new repository
-		token: GitHub OAuth token
+		token: GitHub OAuth token (optional, uses GitHub App if not provided)
 		private: Whether the repo should be private (default: True)
 		template_repo: Name of template repository to use (e.g., "my-org/my-template")
 		description: Repository description
-	
+
 	Returns:
 		Full repository payload from GitHub API
-	
+
 	API: POST /orgs/{org}/repos
 	Requires scope: repo
 	"""
+	if token is None:
+		token = await get_installation_token()
+
 	body: dict[str, object] = {
 		"name": repo_name,
 		"private": private,
@@ -171,8 +189,8 @@ def create_repo(
 	if description:
 		body["description"] = description
 
-	with httpx.Client(timeout=30.0) as client:
-		response = client.post(
+	async with httpx.AsyncClient(timeout=30.0) as client:
+		response = await client.post(
 			f"https://api.github.com/orgs/{org}/repos",
 			headers=_headers(token),
 			json=body,
@@ -184,23 +202,27 @@ def create_repo(
 		return payload
 
 
-def check_user_exists(username: str, token: str | None = None) -> bool:
+async def check_user_exists(username: str, token: str | None = None) -> bool:
 	"""Check if a GitHub user exists.
-	
+
 	Args:
 		username: GitHub username to check
 		token: Optional GitHub OAuth token (not required for public user lookup)
-	
+
 	Returns:
 		True if user exists, False otherwise
-	
+
 	API: GET /users/{username}
 	Requires scope: none (public endpoint)
 	"""
-	headers = _headers(token) if token else {"Accept": "application/vnd.github+json"}
+	if token is None:
+		# Public endpoint, no token needed
+		headers = {"Accept": "application/vnd.github+json"}
+	else:
+		headers = _headers(token)
 
-	with httpx.Client(timeout=30.0) as client:
-		response = client.get(
+	async with httpx.AsyncClient(timeout=30.0) as client:
+		response = await client.get(
 			f"https://api.github.com/users/{username}",
 			headers=headers,
 		)
@@ -208,28 +230,28 @@ def check_user_exists(username: str, token: str | None = None) -> bool:
 		return response.status_code == 200
 
 
-def add_collaborator(
+async def add_collaborator(
 	org: str,
 	repo_name: str,
 	username: str,
-	token: str,
+	token: str | None = None,
 	permission: str = "write",
 ) -> bool:
 	"""Add or update a collaborator on a repository.
-	
+
 	If the user is not already a collaborator, they will be invited.
 	If they are already a collaborator, their permission will be updated.
-	
+
 	Args:
 		org: Organisation name
 		repo_name: Repository name
 		username: GitHub username to add as collaborator
-		token: GitHub OAuth token
+		token: GitHub OAuth token (optional, uses GitHub App if not provided)
 		permission: Permission level - "read", "write", "maintain", "admin", or "triage"
-	
+
 	Returns:
 		True if successful (201 created or 204 updated), False otherwise
-	
+
 	API: PUT /repos/{org}/{repo}/collaborators/{username}
 	Requires scope: repo (for org repos)
 	"""
@@ -237,8 +259,11 @@ def add_collaborator(
 	if permission not in valid_permissions:
 		raise ValueError(f"Invalid permission '{permission}'. Must be one of: {valid_permissions}")
 
-	with httpx.Client(timeout=30.0) as client:
-		response = client.put(
+	if token is None:
+		token = await get_installation_token()
+
+	async with httpx.AsyncClient(timeout=30.0) as client:
+		response = await client.put(
 			f"https://api.github.com/repos/{org}/{repo_name}/collaborators/{username}",
 			headers=_headers(token),
 			json={"permission": permission},
@@ -247,28 +272,31 @@ def add_collaborator(
 		return response.status_code in (201, 204)
 
 
-def get_collaborator_permission(
+async def get_collaborator_permission(
 	org: str,
 	repo_name: str,
 	username: str,
-	token: str,
+	token: str | None = None,
 ) -> str | None:
 	"""Get the current permission level of a collaborator on a repository.
-	
+
 	Args:
 		org: Organisation name
 		repo_name: Repository name
 		username: GitHub username
-		token: GitHub OAuth token
-	
+		token: GitHub OAuth token (optional, uses GitHub App if not provided)
+
 	Returns:
 		Permission level ("read", "write", "maintain", "admin", "triage") or None if not a collaborator
-	
+
 	API: GET /repos/{org}/{repo}/collaborators/{username}/permission
 	Requires scope: repo (for org repos)
 	"""
-	with httpx.Client(timeout=30.0) as client:
-		response = client.get(
+	if token is None:
+		token = await get_installation_token()
+
+	async with httpx.AsyncClient(timeout=30.0) as client:
+		response = await client.get(
 			f"https://api.github.com/repos/{org}/{repo_name}/collaborators/{username}/permission",
 			headers=_headers(token),
 		)

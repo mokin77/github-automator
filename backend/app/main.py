@@ -2,7 +2,7 @@
 
 from contextlib import asynccontextmanager
 
-from apscheduler.schedulers.background import BackgroundScheduler
+from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlmodel import Session
@@ -19,7 +19,7 @@ from app.users.router import router as users_router
 
 
 # Global scheduler instance
-scheduler: BackgroundScheduler | None = None
+scheduler: AsyncIOScheduler | None = None
 
 
 @asynccontextmanager
@@ -35,7 +35,7 @@ async def lifespan(_: FastAPI):
 		ensure_seed_admin(session)
 	
 	# Initialize and configure scheduler
-	scheduler = BackgroundScheduler()
+	scheduler = AsyncIOScheduler()
 	setup_scheduler(scheduler)
 	scheduler.start()
 	

@@ -14,7 +14,7 @@ function buildQuery(params?: Record<string, string>): string {
 
 	const search = new URLSearchParams();
 	Object.entries(params).forEach(([key, value]) => {
-		if (value.trim().length > 0) {
+		if (value && value.trim().length > 0) {
 			search.set(key, value);
 		}
 	});
@@ -47,6 +47,14 @@ export async function apiFetch<T>(
 		} catch {
 			// keep fallback message
 		}
+		
+		// Redirect to login if token is invalid (401 Unauthorized)
+		if (response.status === 401) {
+			window.location.href = '/#/login';
+			// Throw error after redirect is initiated
+			throw new ApiError(detail, response.status);
+		}
+		
 		throw new ApiError(detail, response.status);
 	}
 

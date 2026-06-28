@@ -18,7 +18,7 @@ class Settings(BaseSettings):
 	app_env: str = "dev"
 	debug: bool = False
 
-	database_url: str = Field(default="sqlite:///./github_automator.db")
+	database_url: str = Field(default="postgresql://user:password@localhost:5432/github_automator")
 
 	# OAuth values are optional during local bootstrap; endpoints fail cleanly if missing.
 	github_client_id: str | None = None
@@ -26,6 +26,11 @@ class Settings(BaseSettings):
 	github_org: str | None = None
 	github_oauth_scopes: str = "read:org,repo"
 	github_oauth_redirect_uri: str | None = None
+
+	# GitHub App Authentication (for background jobs)
+	github_app_id: int | None = None
+	github_app_installation_id: int | None = None
+	github_app_private_key_path: str = "github_app_private_key.pem"
 
 	# Comma-separated list of usernames who always get admin role.
 	admin_usernames: str = ""

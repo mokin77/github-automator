@@ -3,9 +3,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { AppShell } from '@/components/layout/AppShell';
 import { LoginPage } from '@/pages/auth/LoginPage';
 import { ReposPage } from '@/pages/repos/ReposPage';
+import { JobDetailPage, JobsListPage, RepoCreationPage } from '@/pages/jobs';
 
 const TITLES: Record<string, string> = {
 	'/repos': 'Repositories',
+	'/repos/create': 'Create Repositories',
+	'/jobs': 'Jobs',
+	'/jobs/create': 'Create Repositories',
 	'/imports': 'Imports',
 	'/needs-review': 'Needs Review',
 	'/mappings': 'Mappings',
@@ -48,6 +52,19 @@ export function Router() {
 		}
 		if (path === '/repos/bulk') {
 			return <ReposPage />;
+		}
+		// Jobs routes
+		if (path === '/jobs' || path === '/jobs/') {
+			return <JobsListPage />;
+		}
+		if (path === '/jobs/create' || path === '/jobs/create/') {
+			return <RepoCreationPage />;
+		}
+		if (path.startsWith('/jobs/')) {
+			const jobId = parseInt(path.split('/')[2]);
+			if (!isNaN(jobId)) {
+				return <JobDetailPage jobId={jobId} />;
+			}
 		}
 		const title = TITLES[path] ?? 'Not Found';
 		return <PlaceholderPage title={title} />;

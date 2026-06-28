@@ -1,5 +1,5 @@
 import { cn } from '@/lib/utils';
-import { AlertCircle, Clock3, FileDown, FolderGit2, Tags, Users } from 'lucide-react';
+import { AlertCircle, Bot, Clock3, FileDown, FolderGit2, Tags, Users } from 'lucide-react';
 
 interface SidebarProps {
 	currentPath: string;
@@ -9,6 +9,7 @@ interface SidebarProps {
 
 const navItems = [
 	{ path: '/repos', label: 'Repositories', icon: FolderGit2 },
+	{ path: '/jobs', label: 'Jobs', icon: Bot },
 	{ path: '/imports', label: 'Imports', icon: FileDown },
 	{ path: '/needs-review', label: 'Needs Review', icon: AlertCircle },
 	{ path: '/mappings', label: 'Mappings', icon: Tags },

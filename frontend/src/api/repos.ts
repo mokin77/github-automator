@@ -10,14 +10,28 @@ import type {
 } from '@/types/repo';
 
 export async function listRepos(filters: RepoFilters): Promise<RepoListResponse> {
-	return apiFetch<RepoListResponse>('/repos', undefined, {
-		name: filters.name,
-		template: filters.template,
-		language: filters.language,
-		topic: filters.topic,
-		created_from: filters.createdFrom,
-		created_to: filters.createdTo,
-	});
+	const queryParams: Record<string, string> = {};
+	
+	if (filters.name) {
+		queryParams.name = filters.name;
+	}
+	if (filters.template) {
+		queryParams.template = filters.template;
+	}
+	if (filters.language) {
+		queryParams.language = filters.language;
+	}
+	if (filters.topic) {
+		queryParams.topic = filters.topic;
+	}
+	if (filters.createdFrom) {
+		queryParams.created_from = filters.createdFrom;
+	}
+	if (filters.createdTo) {
+		queryParams.created_to = filters.createdTo;
+	}
+	
+	return apiFetch<RepoListResponse>('/repos', undefined, queryParams);
 }
 
 export async function getRepo(repoName: string): Promise<RepoSummary> {

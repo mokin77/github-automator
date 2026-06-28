@@ -1,4 +1,21 @@
 services:
+  db:
+    image: postgres:18
+    container_name: github-automator-db
+    environment:
+      POSTGRES_DB: github_automator
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
   backend:
     build:
       context: ./backend
@@ -7,7 +24,7 @@ services:
     environment:
       GHAUTO_APP_ENV: dev
       GHAUTO_DEBUG: "true"
-      GHAUTO_DATABASE_URL: sqlite:///./github_automator.db
+      GHAUTO_DATABASE_URL: postgresql://user:password@db:5432/github_automator
       GHAUTO_FRONTEND_ORIGIN: http://localhost:5173
       GHAUTO_GITHUB_OAUTH_REDIRECT_URI: ${GHAUTO_GITHUB_OAUTH_REDIRECT_URI:-http://localhost:8000/api/auth/github/callback}
       GHAUTO_SESSION_SECRET_KEY: ${GHAUTO_SESSION_SECRET_KEY:-replace-this-secret}
@@ -15,8 +32,15 @@ services:
       GHAUTO_GITHUB_CLIENT_ID: ${GHAUTO_GITHUB_CLIENT_ID:-}
       GHAUTO_GITHUB_CLIENT_SECRET: ${GHAUTO_GITHUB_CLIENT_SECRET:-}
       GHAUTO_ADMIN_USERNAMES: ${GHAUTO_ADMIN_USERNAMES:-}
+      GHAUTO_GITHUB_APP_ID: ${GHAUTO_GITHUB_APP_ID}
+      GHAUTO_GITHUB_APP_INSTALLATION_ID: ${GHAUTO_GITHUB_APP_INSTALLATION_ID}
+    volumes:
+      - ./backend/github_app_private_key.pem:/app/github_app_private_key.pem:ro
     ports:
       - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
 
   frontend:
     image: node:20-alpine
@@ -32,3 +56,6 @@ services:
     command: sh -c "npm install && npm run dev -- --host 0.0.0.0 --port 5173"
     ports:
       - "5173:5173"
+
+volumes:
+  postgres_data:

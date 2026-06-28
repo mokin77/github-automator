@@ -491,3 +491,427 @@ button:hover,
     width: auto;
   }
 }
+
+/* Job-related styles */
+.job-list {
+  display: grid;
+  gap: 12px;
+}
+
+.job-item {
+  display: grid;
+  grid-template-columns: auto auto 1fr auto auto;
+  gap: 16px;
+  align-items: center;
+  padding: 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.job-item:hover {
+  background-color: #f8fafc;
+}
+
+.job-id {
+  font-weight: 600;
+  color: #4b5563;
+}
+
+.job-repos {
+  color: #6b7280;
+  font-size: 0.9em;
+}
+
+.job-created {
+  color: #6b7280;
+  font-size: 0.9em;
+}
+
+.job-duration {
+  color: #6b7280;
+  font-size: 0.9em;
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 0.85em;
+  font-weight: 500;
+}
+
+.status-badge.success {
+  background-color: #d1fae5;
+  color: #065f46;
+}
+
+.status-badge.failed {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+
+.status-badge.processing {
+  background-color: #dbeafe;
+  color: #1e40af;
+}
+
+.status-badge.pending {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+.status-badge.pending_retry {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+.status-completed {
+  background-color: #d1fae5;
+  color: #065f46;
+}
+
+.status-failed {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+
+.status-processing {
+  background-color: #dbeafe;
+  color: #1e40af;
+}
+
+.status-pending {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+.status-pending-retry {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+/* Repo creation page styles */
+.repo-names-preview {
+  margin-top: 16px;
+  padding: 12px;
+  background-color: #f8fafc;
+  border-radius: 8px;
+}
+
+.repo-names-preview h3 {
+  margin: 0 0 8px 0;
+  font-size: 1em;
+}
+
+.repo-names-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.repo-name-badge {
+  display: inline-block;
+  padding: 4px 8px;
+  background-color: #e5e7eb;
+  border-radius: 4px;
+  font-size: 0.9em;
+  color: #374151;
+}
+
+.collaborators-preview {
+  margin-top: 16px;
+  padding: 12px;
+  background-color: #f8fafc;
+  border-radius: 8px;
+}
+
+.collaborators-preview h3 {
+  margin: 0 0 8px 0;
+  font-size: 1em;
+}
+
+.collaborator-group {
+  margin-bottom: 8px;
+}
+
+.collaborator-group strong {
+  margin-right: 8px;
+}
+
+.collaborator-badge {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 2px 6px;
+  background-color: #dbeafe;
+  border-radius: 4px;
+  font-size: 0.85em;
+  color: #1e40af;
+}
+
+.parse-error {
+  color: #991b1b;
+  font-size: 0.9em;
+  margin-top: 8px;
+}
+
+.help-text {
+  color: #6b7280;
+  font-size: 0.9em;
+  margin-top: 8px;
+}
+
+.help-text.warning {
+  color: #92400e;
+}
+
+.table-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.button-primary {
+  display: inline-block;
+  padding: 8px 16px;
+  background-color: #2563eb;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.9em;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.button-primary:hover {
+  background-color: #1d4ed8;
+}
+
+.no-results {
+  color: #6b7280;
+  font-style: italic;
+}
+
+/* Job detail page styles */
+.job-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.summary-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.summary-item label {
+  font-size: 0.85em;
+  color: #6b7280;
+  font-weight: 500;
+}
+
+.summary-item span {
+  font-size: 1em;
+}
+
+.error-section {
+  margin-top: 16px;
+  padding: 12px;
+  background-color: #fee2e2;
+  border-radius: 8px;
+}
+
+.error-section h3 {
+  margin: 0 0 8px 0;
+  color: #991b1b;
+}
+
+.error-message {
+  margin: 0;
+  color: #991b1b;
+  font-size: 0.9em;
+}
+
+.retry-section {
+  margin-top: 16px;
+}
+
+.repo-results {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.repo-result {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 6px;
+}
+
+.repo-result.success {
+  background-color: #d1fae5;
+}
+
+.repo-result.failed {
+  background-color: #fee2e2;
+}
+
+.repo-url {
+  color: #2563eb;
+  font-size: 0.9em;
+}
+
+.repo-url:hover {
+  text-decoration: underline;
+}
+
+.collaborator-results {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.collaborator-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 6px;
+}
+
+.collaborator-result.success {
+  background-color: #d1fae5;
+}
+
+.collaborator-result.failed {
+  background-color: #fee2e2;
+}
+
+.collaborator-result.pending {
+  background-color: #fef3c7;
+}
+
+.collaborator-info {
+  flex: 1;
+}
+
+.input-config {
+  display: grid;
+  gap: 8px;
+}
+
+.repo-config {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 12px;
+  background-color: #f8fafc;
+  border-radius: 6px;
+}
+
+.repo-config div {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+
+.repo-config strong {
+  min-width: 150px;
+}
+
+.config-collaborators {
+  margin-left: 16px;
+  font-size: 0.9em;
+  color: #4b5563;
+}
+
+.panel-info {
+  background-color: #dbeafe;
+  color: #1e40af;
+  padding: 12px 16px;
+  border-radius: 8px;
+  margin-top: 16px;
+}
+
+/* Input styles for forms */
+input, select, textarea {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 0.95em;
+  background-color: #ffffff;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+input:disabled, select:disabled {
+  background-color: #f3f4f6;
+  cursor: not-allowed;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.85em;
+  font-weight: 500;
+  color: #374151;
+}
+
+.filters-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.filters-actions {
+  margin-top: 16px;
+}
+
+.filters-actions button {
+  padding: 8px 16px;
+  background-color: #2563eb;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.95em;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.filters-actions button:hover:not(:disabled) {
+  background-color: #1d4ed8;
+}
+
+.filters-actions button:disabled {
+  background-color: #93c5fd;
+  cursor: not-allowed;
+}
+
+.page-header {
+  margin-bottom: 20px;
+}
+
+.page-header h1 {
+  margin: 0 0 8px 0;
+  font-size: 1.5em;
+}
+
+.page-header p {
+  margin: 0;
+  color: #6b7280;
+}
